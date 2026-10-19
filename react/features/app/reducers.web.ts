@@ -20,5 +20,6 @@ import '../talk-while-muted/reducer';
 import '../time-timer/reducer';
 import '../virtual-background/reducer';
 import '../file-sharing/reducer';
+import '../presentation/reducer';
 
 import './reducers.any';
