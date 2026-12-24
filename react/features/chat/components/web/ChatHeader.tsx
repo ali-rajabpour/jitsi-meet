@@ -19,7 +19,7 @@ import {
     setChatSearchQuery,
     toggleChat
 } from '../../actions.web';
-import { ChatTabs } from '../../constants';
+import { CHAT_HEADER_ID, ChatTabs } from '../../constants';
 import {
     getChatSearchMatchIndex,
     getChatSearchMatches,
@@ -134,6 +134,12 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
     // Redux dispatch (which drives the expensive getChatSearchMatches filter) is debounced.
     const [ inputValue, setInputValue ] = useState(query);
     const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+    const clearPendingSearch = useCallback(() => {
+        if (debounceRef.current !== undefined) {
+            clearTimeout(debounceRef.current);
+            debounceRef.current = undefined;
+        }
+    }, []);
 
     // Keep the local input in sync when the query is cleared/reset from elsewhere
     // (e.g. clearChatSearch dispatched on tab switch or panel close).
@@ -161,23 +167,21 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
     }, []);
 
     const onSearchClose = useCallback(() => {
-        if (debounceRef.current) {
-            clearTimeout(debounceRef.current);
-        }
+        clearPendingSearch();
+        setInputValue('');
         dispatch(clearChatSearch());
         setIsSearchOpen(false);
-    }, [ dispatch ]);
+    }, [ clearPendingSearch, dispatch ]);
 
     const onQueryChange = useCallback((value: string) => {
         setInputValue(value);
 
-        if (debounceRef.current) {
-            clearTimeout(debounceRef.current);
-        }
+        clearPendingSearch();
         debounceRef.current = setTimeout(() => {
+            debounceRef.current = undefined;
             dispatch(setChatSearchQuery(value));
         }, 200);
-    }, [ dispatch ]);
+    }, [ clearPendingSearch, dispatch ]);
 
     const onNext = useCallback(() => {
         if (!hasMatches) {
@@ -194,31 +198,31 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
     }, [ dispatch, hasMatches, matchIndex, matches.length ]);
 
     const onSearchKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && (e.target as HTMLElement).id === 'chat-search-input') {
             e.preventDefault();
             e.shiftKey ? onPrev() : onNext();
         } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
             onSearchClose();
         }
     }, [ onNext, onPrev, onSearchClose ]);
 
     // Clear any pending debounced dispatch on unmount so it doesn't fire after teardown.
     useEffect(() => {
-        return () => {
-            if (debounceRef.current) {
-                clearTimeout(debounceRef.current);
-            }
-        };
-    }, []);
+        return clearPendingSearch;
+    }, [ clearPendingSearch ]);
 
     // Close the search bar if the user switches away from the Chat tab (e.g. to Polls/CC/
     // File sharing) without closing the whole panel — search only makes sense on the Chat tab.
     useEffect(() => {
         if (isSearchOpen && focusedTab !== ChatTabs.CHAT) {
+            clearPendingSearch();
+            setInputValue('');
             setIsSearchOpen(false);
             dispatch(clearChatSearch());
         }
-    }, [ focusedTab ]);
+    }, [ clearPendingSearch, dispatch, focusedTab, isSearchOpen ]);
 
     let title = 'chat.title';
 
@@ -248,6 +252,11 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
                 <div
                     className = { classes.searchContainer }
                     onKeyDown = { onSearchKeyDown }>
+                    <span
+                        className = 'sr-only'
+                        id = { CHAT_HEADER_ID }>
+                        { t(title) }
+                    </span>
                     <div className = { classes.inputWrapper }>
                         <Input
                             autoFocus = { true }
@@ -267,25 +276,34 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
                             : null}
                     </span>
                     <Icon
+                        ariaDisabled = { !hasMatches }
                         ariaLabel = { t('chat.search.previous') }
                         className = { cx(classes.navButton, !hasMatches && 'disabled') }
                         onClick = { onPrev }
-                        src = { IconArrowUp } />
+                        role = 'button'
+                        src = { IconArrowUp }
+                        tabIndex = { 0 } />
                     <Icon
+                        ariaDisabled = { !hasMatches }
                         ariaLabel = { t('chat.search.next') }
                         className = { cx(classes.navButton, !hasMatches && 'disabled') }
                         onClick = { onNext }
-                        src = { IconArrowDown } />
+                        role = 'button'
+                        src = { IconArrowDown }
+                        tabIndex = { 0 } />
                     <span className = { classes.divider } />
                     <Icon
                         ariaLabel = { t('chat.search.close') }
                         onClick = { onSearchClose }
+                        role = 'button'
                         size = { 18 }
-                        src = { IconCloseCircle } />
+                        src = { IconCloseCircle }
+                        tabIndex = { 0 } />
                 </div>
             ) : (
                 <span
                     aria-level = { 1 }
+                    id = { CHAT_HEADER_ID }
                     role = 'heading'>
                     { t(title) }
                 </span>

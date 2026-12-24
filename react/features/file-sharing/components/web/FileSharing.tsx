@@ -170,10 +170,10 @@ const FileSharing = () => {
         fileInputRef.current?.click();
     }, []);
 
-    const handleKeyPress = useCallback((e: React.KeyboardEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
         if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
             fileInputRef.current?.click();
         }
     }, []);
@@ -197,7 +197,7 @@ const FileSharing = () => {
                                 <div
                                     className = { classes.noFilesContainer }
                                     onClick = { handleClick }
-                                    onKeyUp = { handleKeyPress }
+                                    onKeyDown = { handleKeyDown }
                                     role = 'button'
                                     tabIndex = { 0 }>
                                     <Icon
@@ -255,7 +255,6 @@ const FileSharing = () => {
                         disabled = { !isUploadEnabled }
                         labelKey = { 'fileSharing.uploadFile' }
                         onClick = { handleClick }
-                        onKeyPress = { handleKeyPress }
                         ref = { uploadButtonRef }
                         type = { BUTTON_TYPES.PRIMARY } />
                 </Tooltip>

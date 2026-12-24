@@ -79,6 +79,7 @@ import { default as IconPointer } from './pointer.svg';
 import { default as IconPresentation } from './presentation.svg';
 import { default as IconRaiseHand } from './raise-hand.svg';
 import { default as IconRecord } from './record.svg';
+import { default as IconReplay } from './replay.svg';
 import { default as IconReply } from './reply.svg';
 import { default as IconRestore } from './restore.svg';
 import { default as IconScreenshare } from './screenshare.svg';
@@ -210,6 +211,7 @@ export const DEFAULT_ICON: Record<string, any> = {
     IconRecordOpportunity,
     IconRemoteControlStart,
     IconRemoteControlStop,
+    IconReplay,
     IconReply,
     IconRestore,
     IconRingGroup,

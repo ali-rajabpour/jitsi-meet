@@ -1,8 +1,9 @@
 import { sha512_256 as sha512 } from 'js-sha512';
-import { upperFirst, words } from 'lodash-es';
+import { debounce, upperFirst, words } from 'lodash-es';
 
 import { getName } from '../../app/functions';
 import { IReduxState, IStore } from '../../app/types';
+import { readyToClose } from '../../mobile/external-api/actions';
 import { showNotification } from '../../notifications/actions';
 import { NOTIFICATION_TIMEOUT_TYPE } from '../../notifications/constants';
 import { determineTranscriptionLanguage } from '../../transcribing/functions';
@@ -18,6 +19,7 @@ import {
 } from '../participants/actions';
 import { getLocalParticipant } from '../participants/functions';
 import { toState } from '../redux/functions';
+import { getOwnValue } from '../util/helpers';
 import {
     appendURLParam,
     getBackendSafePath,
@@ -94,7 +96,8 @@ export function commonUserJoinedHandling(
 
     if (!user.isHidden()) {
         const isReplacing = user?.isReplacing();
-        const isPromoted = conference?.getMetadataHandler().getMetadata()?.visitors?.promoted?.[id];
+        const promoted = conference?.getMetadataHandler().getMetadata()?.visitors?.promoted ?? {};
+        const isPromoted = getOwnValue<boolean>(promoted, id);
         const userIdentity = user.getIdentity()?.user;
 
         // the identity and avatar come from jwt and never change in the presence
@@ -222,7 +225,10 @@ export function getConferenceOptions(stateful: IStateful) {
     const { defaultTranscriptionLanguage } = state['features/dynamic-branding'];
     const { tenant } = state['features/base/jwt'];
     const { email, name: nick } = getLocalParticipant(state) ?? {};
-    const options: any = { ...config };
+    const options: any = {
+        ...config,
+        analytics: config.analytics && { ...config.analytics }
+    };
 
     if (tenant) {
         options.siteID = tenant;
@@ -246,8 +252,8 @@ export function getConferenceOptions(stateful: IStateful) {
 
     // Disable analytics, if requested.
     if (options.disableThirdPartyRequests) {
-        delete config.analytics?.scriptURLs;
-        delete config.analytics?.amplitudeAPPKey;
+        delete options.analytics?.scriptURLs;
+        delete options.analytics?.amplitudeAPPKey;
     }
 
     return options;
@@ -553,6 +559,7 @@ export function sendLocalParticipant(
         avatarURL,
         email,
         features,
+        localRecording,
         name
     } = getLocalParticipant(stateful) ?? {};
 
@@ -575,6 +582,12 @@ export function sendLocalParticipant(
     // set after join would be ignored, so do not move this to a lazy/runtime toggle.
     if (toState(stateful)['features/base/config'].transcription?.diarize === true) {
         conference?.setLocalParticipantProperty(P_NAME_DIARIZE, true);
+    }
+
+    // A local recording keeps running when the participant moves to or from a breakout room,
+    // so let the people in the new room know about it, the same way they would on start.
+    if (localRecording && toState(stateful)['features/base/config'].localRecording?.notifyAllParticipants) {
+        conference?.setLocalParticipantProperty('localRecording', true);
     }
 
     conference?.setDisplayName(name);
@@ -664,4 +677,26 @@ export function processDestroyConferenceEvent(stateful: IStateful, dispatch: ISt
     }
 
     return false;
+}
+
+/**
+ * Per-store `readyToClose` senders, so one app's teardown can't drop another's.
+ */
+const _readyToCloseSenders = new WeakMap<Function, Function>();
+
+/**
+ * Sends `readyToClose` once per burst of calls, with no trailing call to avoid a close() re-trigger loop.
+ *
+ * @param {Function} dispatch - The redux dispatch of the store sending the event.
+ * @returns {void}
+ */
+export function _sendReadyToClose(dispatch: Function) {
+    let send = _readyToCloseSenders.get(dispatch);
+
+    if (!send) {
+        send = debounce(() => dispatch(readyToClose()), 2500, { leading: true, trailing: false });
+        _readyToCloseSenders.set(dispatch, send);
+    }
+
+    send();
 }
