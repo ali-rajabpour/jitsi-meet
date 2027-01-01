@@ -1,0 +1,56 @@
+diff --git a/node_modules/i18next/dist/cjs/i18next.js b/node_modules/i18next/dist/cjs/i18next.js
+index 0543bb6..d0cfbf0 100644
+--- a/node_modules/i18next/dist/cjs/i18next.js
++++ b/node_modules/i18next/dist/cjs/i18next.js
+@@ -259,7 +259,8 @@ function getPath(object, path) {
+ function deepExtend(target, source, overwrite) {
+   /* eslint no-restricted-syntax: 0 */
+   for (var prop in source) {
+-    if (prop in target) {
++    if (prop === '__proto__' || prop === 'constructor') continue;
++    if (Object.prototype.hasOwnProperty.call(target, prop)) {
+       // If we reached a leaf string in target or source then replace with source or skip depending on the 'overwrite' switch
+       if (typeof target[prop] === 'string' || target[prop] instanceof String || typeof source[prop] === 'string' || source[prop] instanceof String) {
+         if (overwrite) target[prop] = source[prop];
+diff --git a/node_modules/i18next/dist/esm/i18next.js b/node_modules/i18next/dist/esm/i18next.js
+index 4a6f0b0..54764a5 100644
+--- a/node_modules/i18next/dist/esm/i18next.js
++++ b/node_modules/i18next/dist/esm/i18next.js
+@@ -255,7 +255,8 @@ function getPath(object, path) {
+ function deepExtend(target, source, overwrite) {
+   /* eslint no-restricted-syntax: 0 */
+   for (var prop in source) {
+-    if (prop in target) {
++    if (prop === '__proto__' || prop === 'constructor') continue;
++    if (Object.prototype.hasOwnProperty.call(target, prop)) {
+       // If we reached a leaf string in target or source then replace with source or skip depending on the 'overwrite' switch
+       if (typeof target[prop] === 'string' || target[prop] instanceof String || typeof source[prop] === 'string' || source[prop] instanceof String) {
+         if (overwrite) target[prop] = source[prop];
+diff --git a/node_modules/i18next/dist/umd/i18next.js b/node_modules/i18next/dist/umd/i18next.js
+index 88ff54a..6faffff 100644
+--- a/node_modules/i18next/dist/umd/i18next.js
++++ b/node_modules/i18next/dist/umd/i18next.js
+@@ -391,7 +391,8 @@
+   function deepExtend(target, source, overwrite) {
+     /* eslint no-restricted-syntax: 0 */
+     for (var prop in source) {
+-      if (prop in target) {
++      if (prop === '__proto__' || prop === 'constructor') continue;
++      if (Object.prototype.hasOwnProperty.call(target, prop)) {
+         // If we reached a leaf string in target or source then replace with source or skip depending on the 'overwrite' switch
+         if (typeof target[prop] === 'string' || target[prop] instanceof String || typeof source[prop] === 'string' || source[prop] instanceof String) {
+           if (overwrite) target[prop] = source[prop];
+diff --git a/node_modules/i18next/i18next.js b/node_modules/i18next/i18next.js
+index 88ff54a..6faffff 100644
+--- a/node_modules/i18next/i18next.js
++++ b/node_modules/i18next/i18next.js
+@@ -391,7 +391,8 @@
+   function deepExtend(target, source, overwrite) {
+     /* eslint no-restricted-syntax: 0 */
+     for (var prop in source) {
+-      if (prop in target) {
++      if (prop === '__proto__' || prop === 'constructor') continue;
++      if (Object.prototype.hasOwnProperty.call(target, prop)) {
+         // If we reached a leaf string in target or source then replace with source or skip depending on the 'overwrite' switch
+         if (typeof target[prop] === 'string' || target[prop] instanceof String || typeof source[prop] === 'string' || source[prop] instanceof String) {
+           if (overwrite) target[prop] = source[prop];
